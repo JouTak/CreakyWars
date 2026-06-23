@@ -1,10 +1,14 @@
 package ru.joutak.creakywars.arenas
 
-import com.onarandombox.MultiverseCore.MultiverseCore
 import org.bukkit.Bukkit
 import org.bukkit.Difficulty
 import org.bukkit.GameRule
 import org.bukkit.World
+import org.mvplugins.multiverse.core.MultiverseCore
+import org.mvplugins.multiverse.core.MultiverseCoreApi
+import org.mvplugins.multiverse.core.world.options.CloneWorldOptions
+import org.mvplugins.multiverse.core.world.options.DeleteWorldOptions
+import org.mvplugins.multiverse.core.world.options.ImportWorldOptions
 import ru.joutak.creakywars.config.AdminConfig
 import ru.joutak.creakywars.config.MapConfig
 import ru.joutak.creakywars.utils.PluginManager
@@ -28,6 +32,7 @@ object ArenaManager {
         deleteExistingArenas()
 
         loadTemplate()
+        
     }
 
     fun loadTemplate() {
@@ -76,8 +81,33 @@ object ArenaManager {
         val arenaId = nextArenaId++
         val worldName = "cw_game_${mapConfigName}_${arenaId}"
 
-        if (!multiverseCore.mvWorldManager.cloneWorld(templateWorld.name, worldName)) {
-            throw IllegalStateException("Failed to clone world $worldName")
+        val coreApi = MultiverseCoreApi.get();
+        val worldManager = coreApi.worldManager
+        val mvTemplateOption = worldManager.getWorld(templateWorld.name)
+
+        if (mvTemplateOption.isEmpty) {
+            val importOptions = ImportWorldOptions.worldName(templateWorld.name)
+                .environment(templateWorld.environment)
+            val importResult = worldManager.importWorld(importOptions)
+            importResult.onFailure { failure ->
+                throw IllegalStateException("Failed to import template world")
+            }
+            Thread.sleep(500)
+        }
+
+        val mvTemplate = worldManager.getWorld(templateWorld.name).getOrNull()
+            ?: throw IllegalStateException("Template world not registered in Multiverse")
+
+        val cloneOptions = CloneWorldOptions.fromTo(mvTemplate, worldName)
+            .keepWorldConfig(true)
+            .keepGameRule(false)
+            .keepWorldBorder(true)
+            .saveBukkitWorld(true)
+
+        val cloneResult = worldManager.cloneWorld(cloneOptions)
+
+        cloneResult.onFailure { failure ->
+            throw IllegalStateException("Failed to clone world $worldName: ${failure.failureMessage}")
         }
 
         val world = Bukkit.getWorld(worldName) ?: throw IllegalStateException("World $worldName is null after clone")
@@ -99,8 +129,34 @@ object ArenaManager {
         val templateWorld = Bukkit.getWorld(templateWorldName)
             ?: throw IllegalStateException("Template world '$templateWorldName' not found")
 
-        if (!multiverseCore.mvWorldManager.cloneWorld(templateWorld.name, newWorldName)) {
-            throw IllegalStateException("Failed to clone world $newWorldName")
+        val coreApi = MultiverseCoreApi.get();
+        val worldManager = coreApi.worldManager
+
+        val mvTemplateOption = worldManager.getWorld(templateWorld.name)
+        if (mvTemplateOption.isEmpty) {
+            // Импортируем мир если нужно
+            val importOptions = ImportWorldOptions.worldName(templateWorld.name)
+                .environment(templateWorld.environment)
+            val importResult = worldManager.importWorld(importOptions)
+            importResult.onFailure { failure ->
+                throw IllegalStateException("Failed to import template world: ${failure.failureMessage}")
+            }
+            Thread.sleep(500)
+        }
+
+        val mvTemplate = worldManager.getWorld(templateWorld.name).getOrNull()
+            ?: throw IllegalStateException("Template world not registered in Multiverse")
+
+        val cloneOptions = CloneWorldOptions.fromTo(mvTemplate, newWorldName)
+            .keepWorldConfig(true)
+            .keepGameRule(false)
+            .keepWorldBorder(true)
+            .saveBukkitWorld(true)
+
+        val cloneResult = worldManager.cloneWorld(cloneOptions)
+
+        cloneResult.onFailure { failure ->
+            throw IllegalStateException("Failed to clone world $newWorldName: ${failure.failureMessage}")
         }
 
         val world = Bukkit.getWorld(newWorldName)
@@ -112,7 +168,15 @@ object ArenaManager {
 
     fun deleteWorldByName(worldName: String) {
         try {
-            multiverseCore.mvWorldManager.deleteWorld(worldName, true, true)
+            val coreApi = MultiverseCoreApi.get();
+            val worldManager = coreApi.worldManager
+
+            val mvWorldOption = worldManager.getWorld(worldName)
+
+            if (mvWorldOption.isDefined) {
+                val deleteOptions = DeleteWorldOptions.world(mvWorldOption.get())
+                worldManager.deleteWorld(deleteOptions)
+            }
         } catch (_: Exception) {
         }
 
@@ -126,7 +190,19 @@ object ArenaManager {
 
     fun deleteArena(arena: Arena) {
         val worldName = arena.worldName
-        multiverseCore.mvWorldManager.deleteWorld(worldName, true, true)
+        try {
+            val coreApi = MultiverseCoreApi.get();
+            val worldManager = coreApi.worldManager
+
+            val mvWorldOption = worldManager.getWorld(worldName)
+
+            if (mvWorldOption.isDefined) {
+                val deleteOptions = DeleteWorldOptions.world(mvWorldOption.get())
+                worldManager.deleteWorld(deleteOptions)
+            }
+        }catch (_: Exception) {
+
+        }
         File(Bukkit.getWorldContainer(), worldName).deleteRecursively()
         arenas.remove(worldName)
     }
@@ -144,7 +220,10 @@ object ArenaManager {
 
         var deleted = 0
 
-        val mvWorldsToDelete = multiverseCore.mvWorldManager.mvWorlds
+        val coreApi = MultiverseCoreApi.get();
+        val worldManager = coreApi.worldManager
+
+        val mvWorldsToDelete = worldManager.worlds
             .filter {
                 (it.name.startsWith("cw_game_") || it.name.startsWith("cw_ceremony_")) && !activeWorlds.contains(
                     it.name
@@ -155,9 +234,10 @@ object ArenaManager {
 
         mvWorldsToDelete.forEach { worldName ->
             try {
-                if (multiverseCore.mvWorldManager.deleteWorld(worldName, true, true)) {
-                    deleted++
-                }
+                val mvWorldOption = worldManager.getWorld(worldName)
+                val deleteOptions = DeleteWorldOptions.world(mvWorldOption.get())
+                worldManager.deleteWorld(deleteOptions)
+                deleted++
             } catch (_: Exception) {
             }
 
@@ -204,7 +284,10 @@ object ArenaManager {
     }
 
     private fun deleteExistingArenas() {
-        val mvWorldsToDelete = multiverseCore.mvWorldManager.mvWorlds
+        val coreApi = MultiverseCoreApi.get();
+        val worldManager = coreApi.worldManager
+
+        val mvWorldsToDelete = worldManager.worlds
             .filter { it.name.startsWith("cw_game_") || it.name.startsWith("cw_ceremony_") }
             .map { it.name }
             .toSet()
@@ -216,12 +299,16 @@ object ArenaManager {
 
         mvWorldsToDelete.forEach { worldName ->
             PluginManager.getLogger().info("Удаление старой арены: $worldName")
-            if (multiverseCore.mvWorldManager.deleteWorld(worldName, true, true)) {
+            try {
+                val mvWorldOption = worldManager.getWorld(worldName)
+                val deleteOptions = DeleteWorldOptions.world(mvWorldOption.get())
+                worldManager.deleteWorld(deleteOptions)
                 PluginManager.getLogger().info("Успешно удалена арена $worldName.")
-            } else {
+            } catch (_: Exception) {
                 PluginManager.getLogger()
-                    .warning("Не удалось удалить мир '$worldName' через Multiverse-Core. Попытка удалить папку вручную.")
+                    .warning("Не удалось удалить мир '${worldName}' через Multiverse-Core. Попытка удалить папку вручную.")
             }
+
         }
 
         val worldContainer = Bukkit.getWorldContainer()
