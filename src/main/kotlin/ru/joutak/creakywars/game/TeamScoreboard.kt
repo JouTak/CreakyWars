@@ -1,5 +1,6 @@
 package ru.joutak.creakywars.game
 
+import io.papermc.paper.scoreboard.numbers.NumberFormat
 import org.bukkit.Bukkit
 import org.bukkit.ChatColor
 import org.bukkit.entity.Player
@@ -68,6 +69,7 @@ class TeamScoreboard(private val game: Game) {
         val scoreboard = Bukkit.getScoreboardManager().newScoreboard
         val objective = scoreboard.registerNewObjective("cw_teams", "dummy", "§6§lCREAKY WARS")
         objective.displaySlot = DisplaySlot.SIDEBAR
+        objective.numberFormat(NumberFormat.blank())
 
         // Locator bar uses scoreboard teams as an override for player indicator colors.
         ensureLocatorTeams(scoreboard)
