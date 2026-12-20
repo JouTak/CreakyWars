@@ -206,6 +206,9 @@ object ShopGui : Listener {
                 if (isToolTrade && team.efficiencyLevel > 0) {
                     allEnchants[Enchantment.EFFICIENCY] = team.efficiencyLevel
                 }
+                if (isLeggings(tradeResultType) && team.hasSwiftSneak) {
+                    allEnchants[Enchantment.SWIFT_SNEAK] = GameConfig.swiftSneakLevel
+                }
             }
 
             if (allEnchants.isNotEmpty()) {
@@ -445,6 +448,9 @@ object ShopGui : Listener {
                 if (isTool(item.type) && team.efficiencyLevel > 0) {
                     meta.addEnchant(Enchantment.EFFICIENCY, team.efficiencyLevel, true)
                 }
+                if (isLeggings(item.type) && team.hasSwiftSneak) {
+                    meta.addEnchant(Enchantment.SWIFT_SNEAK, GameConfig.swiftSneakLevel, true)
+                }
             }
 
             meta.isUnbreakable = true
@@ -505,7 +511,10 @@ object ShopGui : Listener {
             val bootsMeta = boots.itemMeta!!
 
             leggingsMeta.enchants.forEach { (enchant, level) ->
-                bootsMeta.addEnchant(enchant, level, true)
+                // Swift Sneak only works on leggings; do not copy it to matching boots.
+                if (enchant != Enchantment.SWIFT_SNEAK) {
+                    bootsMeta.addEnchant(enchant, level, true)
+                }
             }
 
             bootsMeta.isUnbreakable = leggingsMeta.isUnbreakable
@@ -550,6 +559,9 @@ object ShopGui : Listener {
                 material.name.endsWith("_CHESTPLATE") ||
                 material.name.endsWith("_LEGGINGS") ||
                 material.name.endsWith("_BOOTS")
+
+    private fun isLeggings(material: Material): Boolean =
+        material.name.endsWith("_LEGGINGS")
 
     private fun getArmorType(material: Material): String = when {
         material.name.endsWith("_HELMET") -> "helmet"
@@ -643,7 +655,9 @@ object ShopGui : Listener {
         }
     }
 
-    private fun getEnchantmentName(enchant: Enchantment): String =
-        enchant.key.key.split('_')
+    private fun getEnchantmentName(enchant: Enchantment): String = when (enchant) {
+        Enchantment.SWIFT_SNEAK -> "Проворство"
+        else -> enchant.key.key.split('_')
             .joinToString(" ") { it.replaceFirstChar(Char::titlecase) }
+    }
 }

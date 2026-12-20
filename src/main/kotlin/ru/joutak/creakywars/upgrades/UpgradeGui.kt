@@ -40,6 +40,7 @@ object UpgradeGui : Listener {
         inventory.setItem(11, createProtectionItem(team))
         inventory.setItem(12, createSharpnessItem(team))
         inventory.setItem(13, createEfficiencyItem(team))
+        inventory.setItem(14, createSwiftSneakItem(team))
         inventory.setItem(15, createRespawnItem(team))
         inventory.setItem(16, createTrapItem(team))
 
@@ -240,6 +241,36 @@ object UpgradeGui : Listener {
     }
 
 
+    private fun createSwiftSneakItem(team: Team): ItemStack {
+        val isBought = team.hasSwiftSneak
+        val costData = GameConfig.upgradeSettings["swift_sneak_cost"] as GameConfig.UpgradeCost
+        val level = GameConfig.swiftSneakLevel
+
+        val item = ItemStack(Material.LEATHER_LEGGINGS)
+        val meta = item.itemMeta!!
+        meta.setDisplayName(if (isBought) "§aПроворство (КУПЛЕНО)" else "§eПроворство")
+        val lore = mutableListOf<String>()
+        lore.add("§7Ваша команда получает")
+        lore.add("§7Проворство $level на поножи.")
+        lore.add("§7Действует до конца игры.")
+        lore.add("")
+
+        if (isBought) {
+            lore.add(FINAL_STATE_TEXT)
+            meta.addEnchant(Enchantment.SWIFT_SNEAK, level, true)
+            meta.addItemFlags(ItemFlag.HIDE_ENCHANTS)
+        } else {
+            val resName = GameConfig.resourceTypes[costData.currency]?.displayName ?: "Ресурс"
+            lore.add("§7Цена: §f${costData.amount}x $resName")
+            lore.add("§eНажмите для покупки!")
+        }
+        meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES)
+        meta.lore = lore
+        item.itemMeta = meta
+        return item
+    }
+
+
     @EventHandler
     fun onDrag(event: InventoryDragEvent) {
         if (event.view.title == TITLE) {
@@ -267,6 +298,7 @@ object UpgradeGui : Listener {
             11 -> buyProtection(player, game, team)
             12 -> buySharpness(player, game, team)
             13 -> buyEfficiency(player, game, team)
+            14 -> buySwiftSneak(player, game, team)
             15 -> buyRespawn(player, game, team)
             16 -> buyTrap(player, game, team)
         }
@@ -371,6 +403,16 @@ object UpgradeGui : Listener {
         if (attemptBuy(player, cost)) {
             team.hasFastRespawn = true
             notifyTeam(game, team, "Быстрый респавн")
+        }
+    }
+
+    private fun buySwiftSneak(player: Player, game: Game, team: Team) {
+        if (team.hasSwiftSneak) return
+        val cost = GameConfig.upgradeSettings["swift_sneak_cost"] as GameConfig.UpgradeCost
+
+        if (attemptBuy(player, cost)) {
+            team.hasSwiftSneak = true
+            notifyTeam(game, team, "Проворство")
         }
     }
 

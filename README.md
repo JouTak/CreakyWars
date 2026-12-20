@@ -11,7 +11,7 @@
 - Командные ядра (Creaking Heart): уничтожение ядра отключает возрождение для команды
 - Генераторы ресурсов с голограммами, множители фаз/улучшений
 - Торговец (Illusioner) с GUI-магазином (настройка в `game-config.yml -> trades`)
-- Улучшения команды: `forge`, `protection`, `sharpness`, `efficiency`, `fast-respawn`, `trap`
+- Улучшения команды: `forge`, `protection`, `sharpness`, `efficiency`, `fast-respawn`, `trap`, `swift-sneak`
 - Сценарий фаз (`scenario-config.yml`): множители ресурсов, отключение респавна, сужение границы, glow и т.д.
 - День/ночь (`game-config.yml -> day-night-cycle`): ночью открываются **глазалии** (Eyeblossom) и спавнятся **Скрипуны** (Creaking)
 - Ограничения строительства: разрешённые блоки + защита зон возле спавнов/генераторов/торговцев

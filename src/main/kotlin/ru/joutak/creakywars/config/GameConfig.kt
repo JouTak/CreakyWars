@@ -51,6 +51,9 @@ object GameConfig {
 
     val upgradeSettings = mutableMapOf<String, Any>()
 
+    val swiftSneakLevel: Int
+        get() = upgradeSettings["swift_sneak_level"] as? Int ?: 3
+
     fun init() {
         val plugin = PluginManager.getPlugin()
         file = File(plugin.dataFolder, "game-config.yml")
@@ -285,6 +288,11 @@ object GameConfig {
 
         upgradeSettings["trap_cost"] = parseCost(section.getConfigurationSection("trap"))
         upgradeSettings["trap_range"] = section.getInt("trap.range", 15)
+
+        val swiftSneakSection = section.getConfigurationSection("swift-sneak")
+        upgradeSettings["swift_sneak_cost"] =
+            if (swiftSneakSection != null) parseCost(swiftSneakSection) else UpgradeCost("rubber_high", 20)
+        upgradeSettings["swift_sneak_level"] = (swiftSneakSection?.getInt("level", 3) ?: 3).coerceIn(1, 3)
     }
 
     private fun parseCost(costStr: String): Pair<String, Int> {
