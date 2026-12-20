@@ -22,6 +22,7 @@ data class Team(
     var sharpnessLevel: Int = 0
     var efficiencyLevel: Int = 0
     var hasFastRespawn: Boolean = false
+    var hasSwiftSneak: Boolean = false
     var trapActive: Boolean = false
 
     fun addPlayer(player: UUID) {

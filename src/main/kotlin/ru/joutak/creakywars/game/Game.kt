@@ -1382,6 +1382,7 @@ class Game(
                     Metric.int("sharpness_level", (team?.sharpnessLevel ?: 0).toLong()),
                     Metric.int("efficiency_level", (team?.efficiencyLevel ?: 0).toLong()),
                     Metric.int("fast_respawn", if (team?.hasFastRespawn == true) 1 else 0),
+                    Metric.int("swift_sneak", if (team?.hasSwiftSneak == true) 1 else 0),
                     Metric.int("trap_active", if (team?.trapActive == true) 1 else 0),
                 ),
             )

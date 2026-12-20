@@ -337,3 +337,7 @@ upgrades:
   trap:
     cost: "rubber_high:2"
     range: 15
+
+  swift-sneak:
+    cost: "rubber_high:20"
+    level: 3

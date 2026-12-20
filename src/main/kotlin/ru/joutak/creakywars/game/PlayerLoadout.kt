@@ -10,6 +10,7 @@ import org.bukkit.inventory.ItemFlag
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.LeatherArmorMeta
 import org.bukkit.persistence.PersistentDataType
+import ru.joutak.creakywars.config.GameConfig
 import ru.joutak.creakywars.utils.MessageUtils
 import ru.joutak.creakywars.utils.PluginManager
 
@@ -95,6 +96,10 @@ data class PlayerLoadout(
             if (team.protectionLevel > 0) {
                 meta.addEnchant(Enchantment.PROTECTION, team.protectionLevel, true)
             }
+        }
+
+        if (item.type.name.endsWith("_LEGGINGS") && team.hasSwiftSneak) {
+            meta.addEnchant(Enchantment.SWIFT_SNEAK, GameConfig.swiftSneakLevel, true)
         }
 
         if (isSword(item.type)) {
